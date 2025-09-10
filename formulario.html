@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Formulario con Google Maps</title>
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAtCC3HC_92bDihKV9fll0Bt7D3i-o1_pA&libraries=places"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    #mapa {
+      width: 100%;
+      height: 400px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    form {
+      max-width: 400px;
+    }
+    input[type="text"], input[type="submit"] {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    input[type="submit"] {
+      background: #4285f4;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    input[type="submit"]:hover {
+      background: #3367d6;
+    }
+  </style>
+</head>
+<body>
+  <h2>Formulario con ubicación</h2>
+  <form id="miFormulario">
+    <label>Nombre:</label>
+    <input type="text" name="nombre" required><br>
+
+    <label>Dirección:</label>
+    <input id="direccion" type="text" name="direccion" required><br>
+
+    <div id="mapa"></div><br>
+
+    <input type="submit" value="Enviar">
+  </form>
+
+  <script>
+    let map, marker;
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("mapa"), {
+        center: { lat: -12.0464, lng: -77.0428 }, // Centro: Lima
+        zoom: 12
+      });
+
+      const input = document.getElementById("direccion");
+      const autocomplete = new google.maps.places.Autocomplete(input);
+      autocomplete.bindTo("bounds", map);
+
+      autocomplete.addListener("place_changed", function () {
+        const place = autocomplete.getPlace();
+        if (!place.geometry) {
+          alert("La dirección no fue encontrada.");
+          return;
+        }
+
+        if (place.geometry.viewport) {
+          map.fitBounds(place.geometry.viewport);
+        } else {
+          map.setCenter(place.geometry.location);
+          map.setZoom(16);
+        }
+
+        if (marker) marker.setMap(null);
+        marker = new google.maps.Marker({
+          map: map,
+          position: place.geometry.location
+        });
+      });
+    }
+
+    google.maps.event.addDomListener(window, "load", initMap);
+
+    // Enviar a Google Sheets
+    const scriptURL = "https://script.google.com/macros/s/AKfycbzIAQ9jKqI4_LA-MBUxn-jOoT5kHUu4YOvanEZ-7adQd_atWHYAgJ3RxkQ5Mv8Wirz27w/exec";
+    
+    document.getElementById("miFormulario").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const data = {
+        nombre: e.target.nombre.value,
+        direccion: e.target.direccion.value
+      };
+
+      fetch(scriptURL, {
+        method: "POST",
+        body: JSON.stringify(data)
+      })
+      .then(res => alert("✅ Datos enviados correctamente"))
+      .catch(err => alert("❌ Error: " + err));
+    });
+  </script>
+</body>
+</html>
